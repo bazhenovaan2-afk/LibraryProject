@@ -57,58 +57,48 @@ class Book : public BookItem {
 };
 
 class FictionBook final : public Book, public TimeLimited {
-    private:
-        int days_;
     public:
-        FictionBook(const std::string& id, std::shared_ptr<BookSpec> spec, int days)
-            : Book(id, "fiction", std::move(spec)), days_(days) {}
+        FictionBook(const std::string& id, std::shared_ptr<BookSpec> spec)
+            : Book(id, "fiction", std::move(spec)) {}
 
         std::string describe() const override { return "Fiction: " + spec_->title; }
-        int loanDays() const override { return days_; }
+        int loanDays() const override { return LOAN_DAYS; }
 };
 
 class PopularBook final : public Book, public TimeLimited {
-    private:
-        int days_;
     public:
-        PopularBook(const std::string& id, std::shared_ptr<BookSpec> spec, int days)
-            : Book(id, "popular", std::move(spec)), days_(days) {}
+        PopularBook(const std::string& id, std::shared_ptr<BookSpec> spec)
+            : Book(id, "popular", std::move(spec)) {}
 
         std::string describe() const override { return "Popular science: " + spec_->title; }
-        int loanDays() const override { return days_; }
+        int loanDays() const override { return LOAN_DAYS; }
 };
 
 class ScienceBook final : public Book, public TimeLimited {
-    private:
-        int days_;
     public:
-        ScienceBook(const std::string& id, std::shared_ptr<BookSpec> spec, int days)
-            : Book(id, "science", std::move(spec)), days_(days) {}
+        ScienceBook(const std::string& id, std::shared_ptr<BookSpec> spec)
+            : Book(id, "science", std::move(spec)) {}
 
         std::string describe() const override { return "Science: " + spec_->title; }
-        int loanDays() const override { return days_; }
+        int loanDays() const override { return LOAN_DAYS; }
 };
 
 class ChildrenBook final : public Book, public TimeLimited {
-    private:
-        int days_;
     public:
-        ChildrenBook(const std::string& id, std::shared_ptr<BookSpec> spec, int days)
-            : Book(id, "children", std::move(spec)), days_(days) {}
+        ChildrenBook(const std::string& id, std::shared_ptr<BookSpec> spec)
+            : Book(id, "children", std::move(spec)) {}
 
         std::string describe() const override { return "Children book: " + spec_->title; }
-        int loanDays() const override { return days_; }
+        int loanDays() const override { return LOAN_DAYS; }
 };
 
 class TextbookBook final : public Book, public TimeLimited {
-    private:
-        int days_;
     public:
-        TextbookBook(const std::string& id, std::shared_ptr<BookSpec> spec, int days)
-            : Book(id, "textbook", std::move(spec)), days_(days) {}
+        TextbookBook(const std::string& id, std::shared_ptr<BookSpec> spec)
+            : Book(id, "textbook", std::move(spec)) {}
 
         std::string describe() const override { return "Textbook: " + spec_->title; }
-        int loanDays() const override { return days_; }
+        int loanDays() const override { return LOAN_DAYS; }
 };
 
 class EBook final : public BookItem {
