@@ -8,6 +8,7 @@ class BookItem {
         virtual ~BookItem() = default;
         virtual std::string bookId() const = 0;
         virtual std::string title() const = 0;
+        virtual std::string author() const = 0;
         virtual std::string describe() const = 0;
         virtual void print(std::ostream& os) const = 0;
         virtual void take(const std::string& userId, int today) = 0;
