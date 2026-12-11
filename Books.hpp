@@ -8,6 +8,8 @@
 #include "BookItem.hpp"
 #include "Errors.hpp"
 
+constexpr int LOAN_DAYS = 14;
+
 struct BookSpec {
     std::string author;
     std::string title;
