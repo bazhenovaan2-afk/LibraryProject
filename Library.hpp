@@ -70,20 +70,19 @@ class Library final {
         Library() : today_(0) {}
 
         void addBook(const std::string& type, const std::string& id,
-                     const std::string& title, const std::string& author, int days) {
+                     const std::string& title, const std::string& author) {
             if (id.empty()) throw ArgumentError("empty id");
             if (findBook(id) != nullptr) throw ArgumentError("duplicate id: " + id);
-            if (days < 1) throw ArgumentError("days must be >= 1");
             Acceptor::inspect(title);
             if (books_.size() >= static_cast<size_t>(BOOKS_CAP)) throw ArgumentError("library is full");
 
             auto spec = getSpec(title, author);
             std::unique_ptr<BookItem> item;
-            if (type == "fiction") item = std::make_unique<FictionBook>(id, spec, days);
-            else if (type == "popular") item = std::make_unique<PopularBook>(id, spec, days);
-            else if (type == "science") item = std::make_unique<ScienceBook>(id, spec, days);
-            else if (type == "children") item = std::make_unique<ChildrenBook>(id, spec, days);
-            else if (type == "textbook") item = std::make_unique<TextbookBook>(id, spec, days);
+            if (type == "fiction") item = std::make_unique<FictionBook>(id, spec);
+            else if (type == "popular") item = std::make_unique<PopularBook>(id, spec);
+            else if (type == "science") item = std::make_unique<ScienceBook>(id, spec);
+            else if (type == "children") item = std::make_unique<ChildrenBook>(id, spec);
+            else if (type == "textbook") item = std::make_unique<TextbookBook>(id, spec);
             else throw ArgumentError("unknown add type: " + type);
 
             specs_[title] = spec;
