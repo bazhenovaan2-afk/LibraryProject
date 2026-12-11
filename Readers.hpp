@@ -11,7 +11,7 @@ constexpr int CARD_RENEW_DAYS = 365;
 
 class Reader;
 
-class LibraryCard {
+class LibraryCard final {
     private:
         std::string id_;
         int issueDay_;
@@ -36,7 +36,7 @@ class LibraryCard {
         std::string ownerName() const;
 };
 
-class Reader {
+class Reader final {
     private:
         std::string id_;
         std::string name_;
