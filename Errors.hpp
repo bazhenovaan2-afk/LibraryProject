@@ -7,12 +7,12 @@ class LibraryError : public std::runtime_error {
         LibraryError(const std::string& str_err) : std::runtime_error(str_err) {}
 };
 
-class InspectionError : public LibraryError {
+class InspectionError final : public LibraryError {
     public:
         InspectionError(const std::string& str_err) : LibraryError(str_err) {}
 };
 
-class ArgumentError : public LibraryError {
+class ArgumentError final : public LibraryError {
     public:
         ArgumentError(const std::string& str_err) : LibraryError(str_err) {}
 };
