@@ -6,7 +6,7 @@
 
 #include "Errors.hpp"
 
-class Acceptor {
+class Acceptor final {
     public:
         static void inspect(const std::string& title) {
             std::string low = title;
