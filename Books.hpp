@@ -27,6 +27,7 @@ class Book : public BookItem {
 
         std::string bookId() const override { return id_; }
         std::string title() const override { return spec_->title; }
+        std::string author() const override { return spec_->author; }
         void print(std::ostream& os) const override {
             os << id_ << " " << spec_->title;
         }
@@ -53,7 +54,7 @@ class Book : public BookItem {
         const BookSpec& spec() const { return *spec_; }
 };
 
-class FictionBook : public Book, public TimeLimited {
+class FictionBook final : public Book, public TimeLimited {
     private:
         int days_;
     public:
@@ -64,7 +65,7 @@ class FictionBook : public Book, public TimeLimited {
         int loanDays() const override { return days_; }
 };
 
-class PopularBook : public Book, public TimeLimited {
+class PopularBook final : public Book, public TimeLimited {
     private:
         int days_;
     public:
@@ -75,7 +76,7 @@ class PopularBook : public Book, public TimeLimited {
         int loanDays() const override { return days_; }
 };
 
-class ScienceBook : public Book, public TimeLimited {
+class ScienceBook final : public Book, public TimeLimited {
     private:
         int days_;
     public:
@@ -86,7 +87,7 @@ class ScienceBook : public Book, public TimeLimited {
         int loanDays() const override { return days_; }
 };
 
-class ChildrenBook : public Book, public TimeLimited {
+class ChildrenBook final : public Book, public TimeLimited {
     private:
         int days_;
     public:
@@ -97,7 +98,7 @@ class ChildrenBook : public Book, public TimeLimited {
         int loanDays() const override { return days_; }
 };
 
-class TextbookBook : public Book, public TimeLimited {
+class TextbookBook final : public Book, public TimeLimited {
     private:
         int days_;
     public:
@@ -108,7 +109,7 @@ class TextbookBook : public Book, public TimeLimited {
         int loanDays() const override { return days_; }
 };
 
-class EBook : public BookItem {
+class EBook final : public BookItem {
     private:
         std::string id_;
         std::string type_;
@@ -120,6 +121,7 @@ class EBook : public BookItem {
 
         std::string bookId() const override { return id_; }
         std::string title() const override { return spec_->title; }
+        std::string author() const override { return spec_->author; }
         std::string describe() const override { return "EBook: " + spec_->title; }
         void print(std::ostream& os) const override {
             os << id_ << " " << spec_->title;
