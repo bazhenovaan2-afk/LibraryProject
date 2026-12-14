@@ -4,6 +4,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 constexpr int CARD_VALID_DAYS = 365;
@@ -43,11 +44,23 @@ class Reader final {
         bool banned_;
         std::vector<std::string> holdings_;
         std::unique_ptr<LibraryCard> card_;
-    public:
+
         Reader(const std::string& id, const std::string& name)
             : id_(id), name_(name), banned_(false) {}
+    public:
+        static std::shared_ptr<Reader> create(const std::string& id,
+                                              const std::string& name, int today) {
+            auto reader = std::shared_ptr<Reader>(new Reader(id, name));
+            reader->card_ = std::make_unique<LibraryCard>("C-" + id, today, reader);
+            return reader;
+        }
 
-        std::string bookId() const { return id_; }
+        Reader(const Reader&) = delete;
+        Reader& operator=(const Reader&) = delete;
+        Reader(Reader&&) = delete;
+        Reader& operator=(Reader&&) = delete;
+
+        std::string id() const { return id_; }
         std::string name() const { return name_; }
         void print(std::ostream& os) const { os << id_ << " " << name_; }
 
@@ -66,7 +79,6 @@ class Reader final {
         }
         const std::vector<std::string>& holdings() const { return holdings_; }
 
-        void attachCard(std::unique_ptr<LibraryCard> card) { card_ = std::move(card); }
         LibraryCard& card() { return *card_; }
         const LibraryCard& card() const { return *card_; }
 };
