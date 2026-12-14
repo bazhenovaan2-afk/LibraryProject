@@ -4,7 +4,7 @@
 
 ## 0. Использование ИИ
 
-ИИ (Qwen) использовался как собеседник для обсуждения архитектуры классов и сверки с требованиями; частично использовался для генерации и отладки в сложных местах, также для нпаисания данного README
+ИИ (Qwen, ChatGPT) использовался как собеседник для обсуждения архитектуры классов и сверки с требованиями; частично использовался для генерации и отладки в сложных местах, также для нпаисания данного README
 
 ## 1. Как собрать и запустить 
 
@@ -57,7 +57,7 @@
 
 Ромба нет: TimeLimited не родственен BookItem, virtual-наследование не нужно.
 Динамическое связывание: печать через виртуальные print/describe по ссылке на
-BookItem (list, check), выдача/возврат через виртуальные take/put, срок через
+BookItem (list, check), выдача/возврат через виртуальные take/put, проверка выдачи через isOnLoan, срок через
 TimeLimited::loanDays — обходы без dynamic_cast ради печати.
 
 ## 4. Архитектура: домен / бизнес-логика / UI
@@ -69,7 +69,7 @@ TimeLimited::loanDays — обходы без dynamic_cast ради печати
 | Books.hpp | BookSpec, Book, пять жанровых классов, EBook |
 | Readers.hpp | LibraryCard (weak_ptr на читателя), Reader |
 | Service.hpp | Acceptor — приём книги в фонд |
-| Registry.hpp | шаблонный класс Registry<T, Cap> + явная специализация |
+| Registry.hpp | шаблонный класс Registry<T, Cap, Ptr> + явная специализация |
 | Algorithms.hpp | шаблонные функции findById, filter |
 | Library.hpp | Library — вся бизнес-логика |
 | main.cpp | консольный UI: разбор команд, печать, catch |
@@ -79,42 +79,48 @@ int); печатает только main. Доменные классы не с�
 
 ## 5. Smart-указатели
 
-- unique_ptr — Registry<T, Cap> единолично владеет книгами и читателями
-  (vector<unique_ptr<T>>); Reader владеет своим билетом. Сырого delete нет.
-- shared_ptr — BookSpec (автор, название): несколько экземпляров одного
-  названия делят одно описание; кэш Library::specs_.
+- unique_ptr — Registry<BookItem, 1000> единолично владеет книгами;
+  Reader владеет своим билетом. Сырого delete нет.
+- shared_ptr — Registry<Reader, 500, std::shared_ptr<Reader>> владеет
+  читателями; BookSpec (автор, название) разделяется между экземплярами
+  с одинаковыми названием и автором. Кэш Library::specs_ использует пару
+  (название, автор) как ключ.
 - weak_ptr — LibraryCard хранит невладеющую ссылку на своего читателя
-  (owner_); берётся из shared_ptr-хендла с пустым делетером поверх объекта,
-  которым владеет unique_ptr из Registry; lock() используется в ownerName().
+  (owner_); она создаётся из настоящего владеющего shared_ptr, а lock()
+  используется в ownerName(). Цикла владения нет.
+- Reader::create создаёт читателя под управлением shared_ptr, затем создаёт
+  его билет и возвращает готового читателя. Конструктор Reader приватный,
+  копирование и перемещение самого Reader запрещены.
 
 ## 6. Исключения
 
 | Класс | Когда бросается |
 |---|---|
 | InspectionError | подстрока damaged в названии при add |
-| ArgumentError | разбор команд в main (invalid arguments…, unknown command…) и все доменные отказы: empty id, duplicate id, unknown add type / book / user, user is banned, card expired, limit exceeded, book is already taken / book is not taken / wrong holder, already has access / no access, book is on loan / book has readers, tick must be >= 1, library is full |
+| ArgumentError | разбор команд в main (invalid arguments…, unknown command…) и все доменные отказы: empty id, duplicate id, unknown add type / book / user, user is banned, card expired, limit exceeded, book is already taken / book is not taken / wrong holder, already has access / no access, book is on loan / book has readers, tick must be >= 1, library is full, unsupported book type |
 
 throw — внутри доменных операций; печать error: … — только в catch в main.
-Все проверки выполняются до мутаций: BookSpec создаётся локально и попадает
-в кэш только при успехе, поэтому после ошибки состояние не изменено.
+Registry::add бросает ArgumentError при переполнении; предварительные проверки
+вместимости в Library сохранены, чтобы не создавать объекты и описания зря.
+Исключение передаётся в существующий catch в main.
 
 ## 7. Шаблоны
 
-- Registry<T, Cap> — журнал до Cap объектов; реально используется дважды:
-  Registry<BookItem, 1000> и Registry<Reader, 500>. Явная специализация
-  Registry<std::string, 0> — заглушка, демонстрация специализации.
-- findById<T, Cap> (две перегрузки: T* и const T*) — поиск по id в любом
-  Registry; обёртки Library::findBook / findReader.
-- filter<T, Cap, Pred> — выборка по предикату; используется в list, search,
+- Registry<T, Cap, Ptr = std::unique_ptr<T>> — журнал до Cap объектов;
+  тип умного указателя Ptr задаётся третьим параметром. Реально используется
+  дважды: Registry<BookItem, 1000> и Registry<Reader, 500, std::shared_ptr<Reader>>.
+  Явная специализация Registry<std::string, 0> — заглушка, демонстрация специализации.
+- findById<T, Cap, Ptr> (две перегрузки: T* и const T*) — поиск по id в любом
+  основном Registry; обёртки Library::findBook / findReader.
+- filter<T, Cap, Ptr, Pred> — выборка по предикату; используется в list, search,
   overdue, report и чистке specs_.
 
 ## 8. Move-семантика и лямбды
 
-- std::move: unique_ptr в Registry::add, shared_ptr по значению + move в
-  конструкторах книг, attachCard(std::move(card)).
+- std::move: unique_ptr и shared_ptr в Registry::add, shared_ptr по значению
+  + move в конструкторах книг, weak_ptr в конструкторе LibraryCard.
 - Лямбды со стандартными алгоритмами: компараторы std::sort (list, search,
-  overdue), std::count_if (подсчёт бумажных для лимита), предикаты в filter,
-  лямбда-пустой делетер для shared_ptr-хендла.
+  overdue), std::count_if (подсчёт бумажных для лимита), предикаты в filter.
 
 ## 9. Команды
 
