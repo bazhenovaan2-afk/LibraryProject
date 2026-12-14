@@ -5,6 +5,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Algorithms.hpp"
@@ -21,9 +22,8 @@ class Library final {
         static constexpr int PAPER_LIMIT = 3;
 
         Registry<BookItem, BOOKS_CAP> books_;
-        Registry<Reader, READERS_CAP> readers_;
-        std::map<std::string, std::shared_ptr<BookSpec>> specs_;
-        std::map<std::string, std::shared_ptr<Reader>> handles_;
+        Registry<Reader, READERS_CAP, std::shared_ptr<Reader>> readers_;
+        std::map<std::pair<std::string, std::string>, std::shared_ptr<BookSpec>> specs_;
         int today_;
 
         BookItem* findBook(const std::string& id) { return findById(books_, id); }
@@ -38,7 +38,7 @@ class Library final {
         }
 
         std::shared_ptr<BookSpec> getSpec(const std::string& title, const std::string& author) {
-            auto it = specs_.find(title);
+            auto it = specs_.find({title, author});
             if (it != specs_.end()) return it->second;
             return std::make_shared<BookSpec>(BookSpec{author, title});
         }
@@ -60,10 +60,7 @@ class Library final {
         }
 
         bool isOnLoan(const BookItem& item) const {
-            const auto* paper = dynamic_cast<const Book*>(&item);
-            if (paper != nullptr) return paper->isTaken();
-            const auto* ebook = dynamic_cast<const EBook*>(&item);
-            return ebook != nullptr && !ebook->access().empty();
+            return item.isOnLoan();
         }
 
     public:
@@ -85,7 +82,7 @@ class Library final {
             else if (type == "textbook") item = std::make_unique<TextbookBook>(id, spec);
             else throw ArgumentError("unknown add type: " + type);
 
-            specs_[title] = spec;
+            specs_[{title, author}] = spec;
             books_.add(std::move(item));
         }
 
@@ -97,7 +94,7 @@ class Library final {
 
             auto spec = getSpec(title, author);
             auto item = std::make_unique<EBook>(id, spec);
-            specs_[title] = spec;
+            specs_[{title, author}] = spec;
             books_.add(std::move(item));
         }
 
@@ -106,14 +103,8 @@ class Library final {
             if (findReader(id) != nullptr) throw ArgumentError("duplicate id: " + id);
             if (readers_.size() >= static_cast<size_t>(READERS_CAP)) throw ArgumentError("library is full");
 
-            auto reader = std::make_unique<Reader>(id, name);
-            Reader* raw = reader.get();
+            auto reader = Reader::create(id, name, today_);
             readers_.add(std::move(reader));
-
-            auto handle = std::shared_ptr<Reader>(raw, [](Reader*) {});
-            handles_[id] = handle;
-            auto card = std::make_unique<LibraryCard>("C-" + id, today_, handle);
-            raw->attachCard(std::move(card));
         }
 
         void take(const std::string& bookId, const std::string& userId) {
@@ -158,6 +149,7 @@ class Library final {
 
             for (const std::string& id : reader->holdings()) {
                 const BookItem* item = findById(books_, id);
+                if (item == nullptr) throw ArgumentError("unknown book: " + id);
                 std::ostringstream os;
                 os << *item << ": ";
                 const Book* paper = dynamic_cast<const Book*>(item);
@@ -165,14 +157,15 @@ class Library final {
                     int due = dueDayOf(*item);
                     os << "taken day " << paper->takeDay() << ", due day " << due;
                     if (today_ > due) os << ", OVERDUE";
-                } else {
-                    const EBook* ebook = dynamic_cast<const EBook*>(item);
+                } else if (const auto* ebook = dynamic_cast<const EBook*>(item)) {
                     for (const auto& entry : ebook->access()) {
                         if (entry.first == userId) {
                             os << "ebook, since day " << entry.second;
                             break;
                         }
                     }
+                } else {
+                    throw ArgumentError("unsupported book type");
                 }
                 lines.push_back(os.str());
             }
@@ -251,19 +244,17 @@ class Library final {
         void remove(const std::string& id) {
             BookItem* item = findBook(id);
             if (item == nullptr) throw ArgumentError("unknown book: " + id);
-            const Book* paper = dynamic_cast<const Book*>(item);
-            if (paper != nullptr) {
-                if (paper->isTaken()) throw ArgumentError("book is on loan");
-            } else {
-                const EBook* ebook = dynamic_cast<const EBook*>(item);
-                if (!ebook->access().empty()) throw ArgumentError("book has readers");
+            if (item->isOnLoan()) {
+                if (dynamic_cast<const EBook*>(item) != nullptr)
+                    throw ArgumentError("book has readers");
+                throw ArgumentError("book is on loan");
             }
-            std::string title = item->title();
+            auto key = std::make_pair(item->title(), item->author());
             books_.removeById(id);
-            bool stillThere = !filter(books_, [&title](const BookItem& b) {
-                                   return b.title() == title;
+            bool stillThere = !filter(books_, [&key](const BookItem& b) {
+                                   return b.title() == key.first && b.author() == key.second;
                                }).empty();
-            if (!stillThere) specs_.erase(title);
+            if (!stillThere) specs_.erase(key);
         }
 
         int tick(int n = 1) {
