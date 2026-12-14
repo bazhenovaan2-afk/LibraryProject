@@ -3,22 +3,25 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
-template <typename T, int Cap>
+#include "Errors.hpp"
+
+template <typename T, int Cap, typename Ptr = std::unique_ptr<T>>
 class Registry {
     private:
-        std::vector<std::unique_ptr<T>> items_;
+        std::vector<Ptr> items_;
     public:
-        void add(std::unique_ptr<T> item) {
-            if (items_.size() < static_cast<size_t>(Cap)) {
-                items_.push_back(std::move(item));
-            }
+        void add(Ptr item) {
+            if (items_.size() >= static_cast<size_t>(Cap))
+                throw ArgumentError("library is full");
+            items_.push_back(std::move(item));
         }
 
         void removeById(const std::string& id) {
             for (size_t i = 0; i < items_.size(); ++i) {
-                if (items_[i]->bookId() == id) {
+                if (items_[i]->id() == id) {
                     items_.erase(items_.begin() + i);
                     break;
                 }
@@ -31,8 +34,8 @@ class Registry {
         T& operator[](size_t index) { return *items_[index]; }
 };
 
-template <typename T, int Cap>
-std::ostream& operator<<(std::ostream& os, const Registry<T, Cap>& reg) {
+template <typename T, int Cap, typename Ptr>
+std::ostream& operator<<(std::ostream& os, const Registry<T, Cap, Ptr>& reg) {
     for (size_t i = 0; i < reg.size(); ++i) {
         os << reg[i] << "\n";
     }
