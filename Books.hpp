@@ -27,7 +27,7 @@ class Book : public BookItem {
         Book(const std::string& id, const std::string& type, std::shared_ptr<BookSpec> spec)
             : id_(id), type_(type), spec_(std::move(spec)), taken_(false), takeDay_(0) {}
 
-        std::string bookId() const override { return id_; }
+        std::string id() const override { return id_; }
         std::string title() const override { return spec_->title; }
         std::string author() const override { return spec_->author; }
         void print(std::ostream& os) const override {
@@ -49,6 +49,7 @@ class Book : public BookItem {
             who_.clear();
         }
 
+        bool isOnLoan() const override { return taken_; }
         bool isTaken() const { return taken_; }
         int takeDay() const { return takeDay_; }
         std::string who() const { return who_; }
@@ -111,7 +112,7 @@ class EBook final : public BookItem {
         EBook(const std::string& id, std::shared_ptr<BookSpec> spec)
             : id_(id), type_("ebook"), spec_(std::move(spec)) {}
 
-        std::string bookId() const override { return id_; }
+        std::string id() const override { return id_; }
         std::string title() const override { return spec_->title; }
         std::string author() const override { return spec_->author; }
         std::string describe() const override { return "EBook: " + spec_->title; }
@@ -136,6 +137,7 @@ class EBook final : public BookItem {
             throw ArgumentError("no access");
         }
 
+        bool isOnLoan() const override { return !access_.empty(); }
         const std::vector<std::pair<std::string, int>>& access() const { return access_; }
         std::string typeName() const { return type_; }
         const BookSpec& spec() const { return *spec_; }
